@@ -1,39 +1,17 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Mike van Riel <mike.vanriel@naenius.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 use Hahadu\Reflector\Reflection\Type\Collection;
 
-/**
- * Reflection class for a @return tag in a Docblock.
- *
- * @author  Mike van Riel <mike.vanriel@naenius.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class ReturnTag extends Tag
 {
-    /** @var string The raw type component. */
-    protected $type = '';
+    protected string $type = '';
 
-    /** @var Collection The parsed type component. */
-    protected $types = null;
+    protected ?Collection $types = null;
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content = "{$this->type} {$this->description}";
@@ -42,56 +20,38 @@ class ReturnTag extends Tag
         return $this->content;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         parent::setContent($content);
 
         $parts = preg_split('/\s+/Su', $this->description, 2);
 
-        // any output is considered a type
         $this->type = $parts[0];
         $this->types = null;
 
-        $this->setDescription(isset($parts[1]) ? $parts[1] : '');
+        $this->setDescription($parts[1] ?? '');
 
         $this->content = $content;
         return $this;
     }
 
-    /**
-     * Returns the unique types of the variable.
-     *
-     * @return string[]
-     */
-    public function getTypes()
+    /** @return string[] */
+    public function getTypes(): array
     {
         return $this->getTypesCollection()->getArrayCopy();
     }
 
-    /**
-     * Returns the type section of the variable.
-     *
-     * @return string
-     */
-    public function getType()
+    public function getType(): string
     {
         return (string) $this->getTypesCollection();
     }
 
-    /**
-     * Returns the type collection.
-     *
-     * @return void
-     */
-    protected function getTypesCollection()
+    protected function getTypesCollection(): Collection
     {
         if (null === $this->types) {
             $this->types = new Collection(
-                array($this->type),
-                $this->docblock ? $this->docblock->getContext() : null
+                [$this->type],
+                $this->docblock?->getContext()
             );
         }
         return $this->types;

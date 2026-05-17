@@ -1,38 +1,15 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Mike van Riel <mike.vanriel@naenius.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 
-/**
- * Reflection class for a @param tag in a Docblock.
- *
- * @author  Mike van Riel <mike.vanriel@naenius.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class ParamTag extends ReturnTag
 {
-    /** @var string */
-    protected $variableName = '';
+    protected string $variableName = '';
+    protected bool $isVariadic = false;
 
-    /** @var bool determines whether this is a variadic argument */
-    protected $isVariadic = false;
-
-    /**
-     * {@inheritdoc}
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content
@@ -40,10 +17,8 @@ class ParamTag extends ReturnTag
         }
         return $this->content;
     }
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+
+    public function setContent(string $content): static
     {
         Tag::setContent($content);
         $parts = preg_split(
@@ -53,66 +28,47 @@ class ParamTag extends ReturnTag
             PREG_SPLIT_DELIM_CAPTURE
         );
 
-        // if the first item that is encountered is not a variable; it is a type
+        // if the first item is not a variable; it is a type
         if (isset($parts[0])
-            && (strlen($parts[0]) > 0)
-            && ($parts[0][0] !== '$')
+            && strlen($parts[0]) > 0
+            && !str_starts_with($parts[0], '$')
         ) {
             $this->type = array_shift($parts);
             array_shift($parts);
         }
 
-        // if the next item starts with a $ or ...$ it must be the variable name
+        // if the next item starts with $ or ...$ it must be the variable name
         if (isset($parts[0])
-            && (strlen($parts[0]) > 0)
-            && ($parts[0][0] == '$' || substr($parts[0], 0, 4) === '...$')
+            && strlen($parts[0]) > 0
+            && (str_starts_with($parts[0], '$') || str_starts_with($parts[0], '...$'))
         ) {
             $this->variableName = array_shift($parts);
             array_shift($parts);
 
-            if (substr($this->variableName, 0, 3) === '...') {
+            if (str_starts_with($this->variableName, '...')) {
                 $this->isVariadic = true;
                 $this->variableName = substr($this->variableName, 3);
             }
         }
 
         $this->setDescription(implode('', $parts));
-
         $this->content = $content;
         return $this;
     }
 
-    /**
-     * Returns the variable's name.
-     *
-     * @return string
-     */
-    public function getVariableName()
+    public function getVariableName(): string
     {
         return $this->variableName;
     }
 
-    /**
-     * Sets the variable's name.
-     *
-     * @param string $name The new name for this variable.
-     *
-     * @return $this
-     */
-    public function setVariableName($name)
+    public function setVariableName(string $name): static
     {
         $this->variableName = $name;
-
         $this->content = null;
         return $this;
     }
 
-    /**
-     * Returns whether this tag is variadic.
-     *
-     * @return boolean
-     */
-    public function isVariadic()
+    public function isVariadic(): bool
     {
         return $this->isVariadic;
     }

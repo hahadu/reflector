@@ -1,42 +1,16 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Mike van Riel <mike.vanriel@naenius.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 
-/**
- * Reflection class for a @method in a Docblock.
- *
- * @author  Mike van Riel <mike.vanriel@naenius.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class MethodTag extends ReturnTag
 {
+    protected string $method_name = '';
+    protected string $arguments = '';
+    protected bool $isStatic = false;
 
-    /** @var string */
-    protected $method_name = '';
-
-    /** @var string */
-    protected $arguments = '';
-
-    /** @var bool */
-    protected $isStatic = false;
-
-    /**
-     * {@inheritdoc}
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content = '';
@@ -51,25 +25,12 @@ class MethodTag extends ReturnTag
         return $this->content;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         Tag::setContent($content);
-        // 1. none or more whitespace
-        // 2. optionally the keyword "static" followed by whitespace
-        // 3. optionally a word with underscores followed by whitespace : as
-        //    type for the return value
-        // 4. then optionally a word with underscores followed by () and
-        //    whitespace : as method name as used by phpDocumentor
-        // 5. then a word with underscores, followed by ( and any character
-        //    until a ) and whitespace : as method name with signature
-        // 6. any remaining text : as description
         if (preg_match(
             '/^
                 # Static keyword
-                # Declates a static method ONLY if type is also present
                 (?:
                     (static)
                     \s+
@@ -94,24 +55,24 @@ class MethodTag extends ReturnTag
             $this->description,
             $matches
         )) {
-            list(
+            [
                 ,
                 $static,
                 $this->type,
                 $this->method_name,
                 $this->arguments,
-                $this->description
-            ) = $matches;
+                $this->description,
+            ] = $matches;
+
+            $this->isStatic = false;
             if ($static) {
                 if (!$this->type) {
                     $this->type = 'static';
                 } else {
                     $this->isStatic = true;
                 }
-            } else {
-                if (!$this->type) {
-                    $this->type = 'void';
-                }
+            } elseif (!$this->type) {
+                $this->type = 'void';
             }
             $this->parsedDescription = null;
         }
@@ -119,90 +80,46 @@ class MethodTag extends ReturnTag
         return $this;
     }
 
-    /**
-     * Sets the name of this method.
-     *
-     * @param string $method_name The name of the method.
-     *
-     * @return $this
-     */
-    public function setMethodName($method_name)
+    public function setMethodName(string $method_name): static
     {
         $this->method_name = $method_name;
-
         $this->content = null;
         return $this;
     }
 
-    /**
-     * Retrieves the method name.
-     *
-     * @return string
-     */
-    public function getMethodName()
+    public function getMethodName(): string
     {
         return $this->method_name;
     }
 
-    /**
-     * Sets the arguments for this method.
-     *
-     * @param string $arguments A comma-separated arguments line.
-     *
-     * @return void
-     */
-    public function setArguments($arguments)
+    public function setArguments(string $arguments): static
     {
         $this->arguments = $arguments;
-
         $this->content = null;
         return $this;
     }
 
-    /**
-     * Returns an array containing each argument as array of type and name.
-     *
-     * Please note that the argument sub-array may only contain 1 element if no
-     * type was specified.
-     *
-     * @return string[]
-     */
-    public function getArguments()
+    /** @return array[] */
+    public function getArguments(): array
     {
         if (empty($this->arguments)) {
-            return array();
+            return [];
         }
 
-        $arguments = explode(',', $this->arguments);
-        foreach ($arguments as $key => $value) {
-            $arguments[$key] = explode(' ', trim($value));
-        }
-
-        return $arguments;
+        return array_map(
+            fn($value) => explode(' ', trim($value)),
+            explode(',', $this->arguments)
+        );
     }
 
-    /**
-     * Checks whether the method tag describes a static method or not.
-     *
-     * @return bool TRUE if the method declaration is for a static method, FALSE
-     *     otherwise.
-     */
-    public function isStatic()
+    public function isStatic(): bool
     {
         return $this->isStatic;
     }
 
-    /**
-     * Sets a new value for whether the method is static or not.
-     *
-     * @param bool $isStatic The new value to set.
-     *
-     * @return $this
-     */
-    public function setIsStatic($isStatic)
+    public function setIsStatic(bool $isStatic): static
     {
         $this->isStatic = $isStatic;
-
         $this->content = null;
         return $this;
     }

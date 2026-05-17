@@ -3,48 +3,23 @@
 namespace Hahadu\Reflector\Reflection;
 
 use Hahadu\Reflector\Reflection;
-use Hahadu\Reflector\Reflection\Tag\{AuthorTag,CoversTag,DeprecatedTag};
-/**
- * Parses a tag definition for a Reflection.
- *
- */
+use Hahadu\Reflector\Reflection\Tag\{AuthorTag, CoversTag, DeprecatedTag};
+
 class Tag implements \Reflector
 {
-    /**
-     * PCRE regular expression matching a tag name.
-     */
     const REGEX_TAGNAME = '[\w\-\_\\\\]+';
 
-    /** @var string Name of the tag */
-    protected $tag = '';
+    protected string $tag = '';
 
-    /**
-     * @var string|null Content of the tag.
-     *     When set to NULL, it means it needs to be regenerated.
-     */
-    protected $content = '';
+    protected ?string $content = null;
 
-    /** @var string Description of the content of this tag */
-    protected $description = '';
+    protected string $description = '';
 
-    /**
-     * @var array|null The description, as an array of strings and Tag objects.
-     *     When set to NULL, it means it needs to be regenerated.
-     */
-    protected $parsedDescription = null;
+    /** @var array|null The description, as an array of strings and Tag objects. */
+    protected ?array $parsedDescription = null;
 
-    /** @var Location Location of the tag. */
-    protected $location = null;
-
-    /** @var Reflection The Reflection which this tag belongs to. */
-    protected $docblock = null;
-
-    /**
-     * @var array An array with a tag as a key, and an FQCN to a class that
-     *     handles it as an array value. The class is expected to inherit this
-     *     class.
-     */
-    private static $tagHandlerMappings = [
+    /** @var array<string, class-string<Tag>> */
+    private static array $tagHandlerMappings = [
         'author' => AuthorTag::class,
         'covers' => CoversTag::class,
         'deprecated' => DeprecatedTag::class,
@@ -66,20 +41,11 @@ class Tag implements \Reflector
         'version' => Tag\VersionTag::class,
     ];
 
-    /**
-     * Factory method responsible for instantiating the correct sub type.
-     *
-     * @param string $tag_line The text for this tag, including description.
-     * @param Reflection|null $docblock The Reflection which this tag belongs to.
-     * @param Location|null $location Location of the tag.
-     *
-     * @return static A new tag object.
-     */
     final public static function createInstance(
-        string     $tag_line,
-        Reflection $docblock = null,
-        Location   $location = null
-    ) {
+        string $tag_line,
+        ?Reflection $docblock = null,
+        ?Location $location = null,
+    ): static {
         if (!preg_match(
             '/^@(' . self::REGEX_TAGNAME . ')(?:\s*([^\s].*)|$)?/us',
             $tag_line,
@@ -94,8 +60,8 @@ class Tag implements \Reflector
         if (isset(self::$tagHandlerMappings[$matches[1]])) {
             $handler = self::$tagHandlerMappings[$matches[1]];
         } elseif (isset($docblock)) {
-            $tagName = (string)new Type\Collection(
-                array($matches[1]),
+            $tagName = (string) new Type\Collection(
+                [$matches[1]],
                 $docblock->getContext()
             );
 
@@ -112,23 +78,9 @@ class Tag implements \Reflector
         );
     }
 
-    /**
-     * Registers a handler for tags.
-     *
-     * Registers a handler for tags. The class specified is autoloaded if it's
-     * not available. It must inherit from this class.
-     *
-     * @param string      $tag     Name of tag to regiser a handler for. When
-     *     registering a namespaced tag, the full name, along with a prefixing
-     *     slash MUST be provided.
-     * @param string|null $handler FQCN of handler. Specifing NULL removes the
-     *     handler for the specified tag, if any.
-     *
-     * @return bool TRUE on success, FALSE on failure.
-     */
-    final public static function registerTagHandler($tag, $handler)
+    final public static function registerTagHandler(string $tag, ?string $handler): bool
     {
-        $tag = trim((string)$tag);
+        $tag = trim($tag);
 
         if (null === $handler) {
             unset(self::$tagHandlerMappings[$tag]);
@@ -138,7 +90,7 @@ class Tag implements \Reflector
         if ('' !== $tag
             && class_exists($handler, true)
             && is_subclass_of($handler, __CLASS__)
-            && !strpos($tag, '\\') //Accept no slash, and 1st slash at offset 0.
+            && !str_contains($tag, '\\')
         ) {
             self::$tagHandlerMappings[$tag] = $handler;
             return true;
@@ -147,47 +99,23 @@ class Tag implements \Reflector
         return false;
     }
 
-    /**
-     * Parses a tag and populates the member variables.
-     *
-     * @param string $name Name of the tag.
-     * @param string $content The contents of the given tag.
-     * @param Reflection|null $docblock The Reflection which this tag belongs to.
-     * @param Location|null $location Location of the tag.
-     */
     public function __construct(
-        string     $name,
-        string     $content,
-        Reflection $docblock = null,
-        Location   $location = null
-    )
-    {
+        string $name,
+        string $content,
+        protected ?Reflection $docblock = null,
+        protected ?Location $location = null,
+    ) {
         $this
             ->setName($name)
-            ->setContent($content)
-            ->setDocBlock($docblock)
-            ->setLocation($location);
+            ->setContent($content);
     }
 
-    /**
-     * Gets the name of this tag.
-     *
-     * @return string The name of this tag.
-     */
     public function getName(): string
     {
         return $this->tag;
     }
 
-    /**
-     * Sets the name of this tag.
-     *
-     * @param string $name The new name of this tag.
-     *
-     * @return $this
-     * @throws \InvalidArgumentException When an invalid tag name is provided.
-     */
-    public function setName(string $name): Tag
+    public function setName(string $name): static
     {
         if (!preg_match('/^' . self::REGEX_TAGNAME . '$/u', $name)) {
             throw new \InvalidArgumentException(
@@ -196,16 +124,10 @@ class Tag implements \Reflector
         }
 
         $this->tag = $name;
-
         return $this;
     }
 
-    /**
-     * Gets the content of this tag.
-     *
-     * @return string
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content = $this->description;
@@ -214,54 +136,28 @@ class Tag implements \Reflector
         return $this->content;
     }
 
-    /**
-     * Sets the content of this tag.
-     *
-     * @param string $content The new content of this tag.
-     *
-     * @return $this
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         $this->setDescription($content);
         $this->content = $content;
-
         return $this;
     }
 
-    /**
-     * Gets the description component of this tag.
-     *
-     * @return string
-     */
-    public function getDescription()
+    public function getDescription(): string
     {
         return $this->description;
     }
 
-    /**
-     * Sets the description component of this tag.
-     *
-     * @param string $description The new description component of this tag.
-     *
-     * @return $this
-     */
-    public function setDescription($description)
+    public function setDescription(string $description): static
     {
         $this->content = null;
         $this->parsedDescription = null;
         $this->description = trim($description);
-
         return $this;
     }
 
-    /**
-     * Gets the parsed text of this description.
-     *
-     * @return array An array of strings and tag objects, in the order they
-     *     occur within the description.
-     */
-    public function getParsedDescription()
+    /** @return array An array of strings and tag objects */
+    public function getParsedDescription(): array
     {
         if (null === $this->parsedDescription) {
             $description = new Description($this->description, $this->docblock);
@@ -270,74 +166,34 @@ class Tag implements \Reflector
         return $this->parsedDescription;
     }
 
-    /**
-     * Gets the docblock this tag belongs to.
-     *
-     * @return Reflection The docblock this tag belongs to.
-     */
-    public function getDocBlock()
+    public function getDocBlock(): ?Reflection
     {
         return $this->docblock;
     }
 
-    /**
-     * Sets the docblock this tag belongs to.
-     *
-     * @param Reflection $docblock The new docblock this tag belongs to. Setting
-     *     NULL removes any association.
-     *
-     * @return $this
-     */
-    public function setDocBlock(Reflection $docblock = null)
+    public function setDocBlock(?Reflection $docblock = null): static
     {
         $this->docblock = $docblock;
-
         return $this;
     }
 
-    /**
-     * Gets the location of the tag.
-     *
-     * @return Location The tag's location.
-     */
-    public function getLocation()
+    public function getLocation(): ?Location
     {
         return $this->location;
     }
 
-    /**
-     * Sets the location of the tag.
-     *
-     * @param Location $location The new location of the tag.
-     *
-     * @return $this
-     */
-    public function setLocation(Location $location = null)
+    public function setLocation(?Location $location = null): static
     {
         $this->location = $location;
-
         return $this;
     }
 
-    /**
-     * Builds a string representation of this object.
-     *
-     * @todo determine the exact format as used by PHP Reflection and implement it.
-     *
-     * @return void
-     * @codeCoverageIgnore Not yet implemented
-     */
-    public static function export()
+    public static function export(): never
     {
         throw new \Exception('Not yet implemented');
     }
 
-    /**
-     * Returns the tag as a serialized string
-     *
-     * @return string
-     */
-    public function __toString()
+    public function __toString(): string
     {
         return "@{$this->getName()} {$this->getContent()}";
     }

@@ -1,32 +1,11 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Vasil Rangelov <boen.robot@gmail.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 
-/**
- * Reflection class for a @version tag in a Docblock.
- *
- * @author  Vasil Rangelov <boen.robot@gmail.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class VersionTag extends Tag
 {
-    /**
-     * PCRE regular expression matching a version vector.
-     * Assumes the "x" modifier.
-     */
     const REGEX_VECTOR = '(?:
         # Normal release vectors.
         \d\S*
@@ -39,10 +18,9 @@ class VersionTag extends Tag
         [^\s\:]+\:\s*\$[^\$]+\$
     )';
 
-    /** @var string The version vector. */
-    protected $version = '';
+    protected string $version = '';
 
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content = "{$this->version} {$this->description}";
@@ -51,10 +29,7 @@ class VersionTag extends Tag
         return $this->content;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         parent::setContent($content);
 
@@ -70,32 +45,19 @@ class VersionTag extends Tag
             $matches
         )) {
             $this->version = $matches[1];
-            $this->setDescription(isset($matches[2]) ? $matches[2] : '');
+            $this->setDescription($matches[2] ?? '');
             $this->content = $content;
         }
 
         return $this;
     }
 
-    /**
-     * Gets the version section of the tag.
-     *
-     * @return string The version section of the tag.
-     */
-    public function getVersion()
+    public function getVersion(): string
     {
         return $this->version;
     }
 
-    /**
-     * Sets the version section of the tag.
-     *
-     * @param string $version The new version section of the tag.
-     *     An invalid value will set an empty string.
-     *
-     * @return $this
-     */
-    public function setVersion($version)
+    public function setVersion(string $version): static
     {
         $this->version
             = preg_match('/^' . self::REGEX_VECTOR . '$/ux', $version)

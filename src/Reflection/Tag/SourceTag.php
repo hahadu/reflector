@@ -1,44 +1,15 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Vasil Rangelov <boen.robot@gmail.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 
-/**
- * Reflection class for a @source tag in a Docblock.
- *
- * @author  Vasil Rangelov <boen.robot@gmail.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class SourceTag extends Tag
 {
-    /**
-     * @var int The starting line, relative to the structural element's
-     *     location.
-     */
-    protected $startingLine = 1;
+    protected int $startingLine = 1;
+    protected ?int $lineCount = null;
 
-    /**
-     * @var int|null The number of lines, relative to the starting line. NULL
-     *     means "to the end".
-     */
-    protected $lineCount = null;
-
-    /**
-     * {@inheritdoc}
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $this->content
@@ -48,10 +19,7 @@ class SourceTag extends Tag
         return $this->content;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         parent::setContent($content);
         if (preg_match(
@@ -70,9 +38,9 @@ class SourceTag extends Tag
             $this->description,
             $matches
         )) {
-            $this->startingLine = (int)$matches[1];
+            $this->startingLine = (int) $matches[1];
             if (isset($matches[2]) && '' !== $matches[2]) {
-                $this->lineCount = (int)$matches[2];
+                $this->lineCount = (int) $matches[2];
             }
             $this->setDescription($matches[3]);
             $this->content = $content;
@@ -81,56 +49,26 @@ class SourceTag extends Tag
         return $this;
     }
 
-    /**
-     * Gets the starting line.
-     *
-     * @return int The starting line, relative to the structural element's
-     *     location.
-     */
-    public function getStartingLine()
+    public function getStartingLine(): int
     {
         return $this->startingLine;
     }
 
-    /**
-     * Sets the starting line.
-     *
-     * @param int $startingLine The new starting line, relative to the
-     *     structural element's location.
-     *
-     * @return $this
-     */
-    public function setStartingLine($startingLine)
+    public function setStartingLine(int $startingLine): static
     {
         $this->startingLine = $startingLine;
-
         $this->content = null;
         return $this;
     }
 
-    /**
-     * Returns the number of lines.
-     *
-     * @return int|null The number of lines, relative to the starting line. NULL
-     *     means "to the end".
-     */
-    public function getLineCount()
+    public function getLineCount(): ?int
     {
         return $this->lineCount;
     }
 
-    /**
-     * Sets the number of lines.
-     *
-     * @param int|null $lineCount The new number of lines, relative to the
-     *     starting line. NULL means "to the end".
-     *
-     * @return $this
-     */
-    public function setLineCount($lineCount)
+    public function setLineCount(?int $lineCount): static
     {
         $this->lineCount = $lineCount;
-
         $this->content = null;
         return $this;
     }

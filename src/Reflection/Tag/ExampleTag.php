@@ -1,49 +1,20 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Vasil Rangelov <boen.robot@gmail.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection\Tag;
 
 use Hahadu\Reflector\Reflection\Tag;
 
-/**
- * Reflection class for a @example tag in a Docblock.
- *
- * @author  Vasil Rangelov <boen.robot@gmail.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class ExampleTag extends SourceTag
 {
-    /**
-     * @var string Path to a file to use as an example.
-     *     May also be an absolute URI.
-     */
-    protected $filePath = '';
+    protected string $filePath = '';
+    protected bool $isURI = false;
 
-    /**
-     * @var bool Whether the file path component represents an URI.
-     *     This determines how the file portion appears at {@link getContent()}.
-     */
-    protected $isURI = false;
-
-    /**
-     * {@inheritdoc}
-     */
-    public function getContent()
+    public function getContent(): string
     {
         if (null === $this->content) {
             $filePath = '';
             if ($this->isURI) {
-                if (false === strpos($this->filePath, ':')) {
+                if (!str_contains($this->filePath, ':')) {
                     $filePath = str_replace(
                         '%2F',
                         '/',
@@ -61,10 +32,8 @@ class ExampleTag extends SourceTag
 
         return $this->content;
     }
-    /**
-     * {@inheritdoc}
-     */
-    public function setContent($content)
+
+    public function setContent(string $content): static
     {
         Tag::setContent($content);
         if (preg_match(
@@ -100,53 +69,27 @@ class ExampleTag extends SourceTag
         return $this;
     }
 
-    /**
-     * Returns the file path.
-     *
-     * @return string Path to a file to use as an example.
-     *     May also be an absolute URI.
-     */
-    public function getFilePath()
+    public function getFilePath(): string
     {
         return $this->filePath;
     }
 
-    /**
-     * Sets the file path.
-     *
-     * @param string $filePath The new file path to use for the example.
-     *
-     * @return $this
-     */
-    public function setFilePath($filePath)
+    public function setFilePath(string $filePath): static
     {
         $this->isURI = false;
         $this->filePath = trim($filePath);
-
         $this->content = null;
         return $this;
     }
 
-    /**
-     * Sets the file path as an URI.
-     *
-     * This function is equivalent to {@link setFilePath()}, except that it
-     * convers an URI to a file path before that.
-     *
-     * There is no getFileURI(), as {@link getFilePath()} is compatible.
-     *
-     * @param type $uri The new file URI to use as an example.
-     */
-    public function setFileURI($uri)
+    public function setFileURI(string $uri): static
     {
         $this->isURI = true;
-        if (false === strpos($uri, ':')) {
-            //Relative URL
+        if (!str_contains($uri, ':')) {
             $this->filePath = rawurldecode(
-                str_replace(array('/', '\\'), '%2F', $uri)
+                str_replace(['/', '\\'], '%2F', $uri)
             );
         } else {
-            //Absolute URL or URI.
             $this->filePath = $uri;
         }
 

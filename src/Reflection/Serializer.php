@@ -4,165 +4,66 @@ namespace Hahadu\Reflector\Reflection;
 
 use Hahadu\Reflector\Reflection;
 
-/**
- * Serializes a Reflection instance.
- *
- * @author  Barry vd. Heuvel <barryvdh@gmail.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class Serializer
 {
-
-    /** @var string The string to indent the comment with. */
-    protected $indentString = ' ';
-
-    /** @var int The number of times the indent string is repeated. */
-    protected $indent = 0;
-
-    /** @var bool Whether to indent the first line. */
-    protected $isFirstLineIndented = true;
-
-    /** @var int|null The max length of a line. */
-    protected $lineLength = null;
-
-    /**
-     * Create a Serializer instance.
-     *
-     * @param int      $indent          The number of times the indent string is
-     *     repeated.
-     * @param string   $indentString    The string to indent the comment with.
-     * @param bool     $indentFirstLine Whether to indent the first line.
-     * @param int|null $lineLength      The max length of a line or NULL to
-     *     disable line wrapping.
-     */
     public function __construct(
-        $indent = 0,
-        $indentString = ' ',
-        $indentFirstLine = true,
-        $lineLength = null
-    ) {
-        $this->setIndentationString($indentString);
-        $this->setIndent($indent);
-        $this->setIsFirstLineIndented($indentFirstLine);
-        $this->setLineLength($lineLength);
-    }
+        protected int $indent = 0,
+        protected string $indentString = ' ',
+        protected bool $isFirstLineIndented = true,
+        protected ?int $lineLength = null,
+    ) {}
 
-    /**
-     * Sets the string to indent comments with.
-     *
-     * @param string $indentationString The string to indent comments with.
-     *
-     * @return $this This serializer object.
-     */
-    public function setIndentationString($indentString)
+    public function setIndentationString(string $indentString): static
     {
-        $this->indentString = (string)$indentString;
+        $this->indentString = $indentString;
         return $this;
     }
 
-    /**
-     * Gets the string to indent comments with.
-     *
-     * @return string The indent string.
-     */
-    public function getIndentationString()
+    public function getIndentationString(): string
     {
         return $this->indentString;
     }
 
-    /**
-     * Sets the number of indents.
-     *
-     * @param int $indent The number of times the indent string is repeated.
-     *
-     * @return $this This serializer object.
-     */
-    public function setIndent($indent)
+    public function setIndent(int $indent): static
     {
-        $this->indent = (int)$indent;
+        $this->indent = $indent;
         return $this;
     }
 
-    /**
-     * Gets the number of indents.
-     *
-     * @return int The number of times the indent string is repeated.
-     */
-    public function getIndent()
+    public function getIndent(): int
     {
         return $this->indent;
     }
 
-    /**
-     * Sets whether or not the first line should be indented.
-     *
-     * Sets whether or not the first line (the one with the "/**") should be
-     * indented.
-     *
-     * @param bool $indentFirstLine The new value for this setting.
-     *
-     * @return $this This serializer object.
-     */
-    public function setIsFirstLineIndented($indentFirstLine)
+    public function setIsFirstLineIndented(bool $indentFirstLine): static
     {
-        $this->isFirstLineIndented = (bool)$indentFirstLine;
+        $this->isFirstLineIndented = $indentFirstLine;
         return $this;
     }
 
-    /**
-     * Gets whether or not the first line should be indented.
-     *
-     * @return bool Whether or not the first line should be indented.
-     */
-    public function isFirstLineIndented()
+    public function isFirstLineIndented(): bool
     {
         return $this->isFirstLineIndented;
     }
 
-    /**
-     * Sets the line length.
-     *
-     * Sets the length of each line in the serialization. Content will be
-     * wrapped within this limit.
-     *
-     * @param int|null $lineLength The length of each line. NULL to disable line
-     *     wrapping altogether.
-     *
-     * @return $this This serializer object.
-     */
-    public function setLineLength($lineLength)
+    public function setLineLength(?int $lineLength): static
     {
-        $this->lineLength = null === $lineLength ? null : (int)$lineLength;
+        $this->lineLength = $lineLength;
         return $this;
     }
 
-    /**
-     * Gets the line length.
-     *
-     * @return int|null The length of each line or NULL if line wrapping is
-     *     disabled.
-     */
-    public function getLineLength()
+    public function getLineLength(): ?int
     {
         return $this->lineLength;
     }
 
-    /**
-     * Generate a Reflection comment.
-     *
-     * @param Reflection The Reflection to serialize.
-     *
-     * @return string The serialized doc block.
-     */
-    public function getDocComment(Reflection $docblock)
+    public function getDocComment(Reflection $docblock): string
     {
         $indent = str_repeat($this->indentString, $this->indent);
         $firstIndent = $this->isFirstLineIndented ? $indent : '';
 
         $text = $docblock->getText();
         if ($this->lineLength) {
-            //3 === strlen(' * ')
             $wrapLength = $this->lineLength - strlen($indent) - 3;
             $text = wordwrap($text, $wrapLength);
         }
@@ -170,7 +71,6 @@ class Serializer
 
         $comment = "{$firstIndent}/**\n{$indent} * {$text}\n{$indent} *\n";
 
-        /** @var Tag $tag */
         foreach ($docblock->getTags() as $tag) {
             $tagText = (string) $tag;
             if ($this->lineLength) {
@@ -181,8 +81,6 @@ class Serializer
             $comment .= "{$indent} * {$tagText}\n";
         }
 
-        $comment .= $indent . ' */';
-
-        return $comment;
+        return $comment . $indent . ' */';
     }
 }

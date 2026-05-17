@@ -1,112 +1,54 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Mike van Riel <mike.vanriel@naenius.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection;
 
 use Hahadu\Reflector\Reflection;
 use Parsedown;
 
-/**
- * Parses a Description of a Reflection or tag.
- *
- * @author  Mike van Riel <mike.vanriel@naenius.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class Description implements \Reflector
 {
-    /** @var string */
-    protected $contents = '';
+    protected string $contents = '';
 
-    /** @var array The contents, as an array of strings and Tag objects. */
-    protected $parsedContents = null;
+    /** @var array|null The contents, as an array of strings and Tag objects. */
+    protected ?array $parsedContents = null;
 
-    /** @var Reflection The Reflection which this description belongs to. */
-    protected $docblock = null;
-
-    /**
-     * Populates the fields of a description.
-     *
-     * @param string   $content  The description's conetnts.
-     * @param Reflection $docblock The Reflection which this description belongs to.
-     */
-    public function __construct($content, Reflection $docblock = null)
-    {
-        $this->setContent($content)->setDocBlock($docblock);
+    public function __construct(
+        string $content,
+        protected ?Reflection $docblock = null,
+    ) {
+        $this->setContent($content);
     }
 
-    /**
-     * Gets the text of this description.
-     *
-     * @return string
-     */
-    public function getContents()
+    public function getContents(): string
     {
         return $this->contents;
     }
 
-    /**
-     * Sets the text of this description.
-     *
-     * @param string $content The new text of this description.
-     *
-     * @return $this
-     */
-    public function setContent($content)
+    public function setContent(string $content): static
     {
         $this->contents = trim($content);
-
         $this->parsedContents = null;
         return $this;
     }
 
-    /**
-     * Returns the parsed text of this description.
-     *
-     * @return array An array of strings and tag objects, in the order they
-     *     occur within the description.
-     */
-    public function getParsedContents()
+    /** @return array An array of strings and tag objects */
+    public function getParsedContents(): array
     {
         if (null === $this->parsedContents) {
             $this->parsedContents = preg_split(
                 '/\{
-                    # "{@}" is not a valid inline tag. This ensures that
-                    # we do not treat it as one, but treat it literally.
+                    # "{@}" is not a valid inline tag
                     (?!@\})
-                    # We want to capture the whole tag line, but without the
-                    # inline tag delimiters.
                     (\@
-                        # Match everything up to the next delimiter.
                         [^{}]*
-                        # Nested inline tag content should not be captured, or
-                        # it will appear in the result separately.
                         (?:
-                            # Match nested inline tags.
                             (?:
-                                # Because we did not catch the tag delimiters
-                                # earlier, we must be explicit with them here.
-                                # Notice that this also matches "{}", as a way
-                                # to later introduce it as an escape sequence.
                                 \{(?1)?\}
                                 |
-                                # Make sure we match hanging "{".
                                 \{
                             )
-                            # Match content after the nested inline tag.
                             [^{}]*
-                        )* # If there are more inline tags, match them as well.
-                           # We use "*" since there may not be any nested inline
-                           # tags.
+                        )*
                     )
                 \}/Sux',
                 $this->contents,
@@ -115,20 +57,17 @@ class Description implements \Reflector
             );
 
             $count = count($this->parsedContents);
-            for ($i=1; $i<$count; $i += 2) {
+            for ($i = 1; $i < $count; $i += 2) {
                 $this->parsedContents[$i] = Tag::createInstance(
                     $this->parsedContents[$i],
                     $this->docblock
                 );
             }
 
-            //In order to allow "literal" inline tags, the otherwise invalid
-            //sequence "{@}" is changed to "@", and "{}" is changed to "}".
-            //See unit tests for examples.
-            for ($i=0; $i<$count; $i += 2) {
+            for ($i = 0; $i < $count; $i += 2) {
                 $this->parsedContents[$i] = str_replace(
-                    array('{@}', '{}'),
-                    array('@', '}'),
+                    ['{@}', '{}'],
+                    ['@', '}'],
                     $this->parsedContents[$i]
                 );
             }
@@ -136,82 +75,39 @@ class Description implements \Reflector
         return $this->parsedContents;
     }
 
-    /**
-     * Return a formatted variant of the Long Description using MarkDown.
-     *
-     * @todo this should become a more intelligent piece of code where the
-     *     configuration contains a setting what format long descriptions are.
-     *
-     * @codeCoverageIgnore Will be removed soon, in favor of adapters at
-     *     PhpDocumentor itself that will process text in various formats.
-     *
-     * @return string
-     */
-    public function getFormattedContents()
+    public function getFormattedContents(): string
     {
         $result = $this->contents;
 
-        // if the long description contains a plain HTML <code> element, surround
-        // it with a pre element. Please note that we explicitly used str_replace
-        // and not preg_replace to gain performance
-        if (strpos($result, '<code>') !== false) {
+        if (str_contains($result, '<code>')) {
             $result = str_replace(
-                array('<code>', "<code>\r\n", "<code>\n", "<code>\r", '</code>'),
-                array('<pre><code>', '<code>', '<code>', '<code>', '</code></pre>'),
+                ['<code>', "<code>\r\n", "<code>\n", "<code>\r", '</code>'],
+                ['<pre><code>', '<code>', '<code>', '<code>', '</code></pre>'],
                 $result
             );
         }
-        $markdown = Parsedown::instance();
-        $result = $markdown->parse($result);
 
-        return trim($result);
+        $markdown = Parsedown::instance();
+        return trim($markdown->parse($result));
     }
 
-    /**
-     * Gets the docblock this tag belongs to.
-     *
-     * @return Reflection The docblock this description belongs to.
-     */
-    public function getDocBlock()
+    public function getDocBlock(): ?Reflection
     {
         return $this->docblock;
     }
 
-    /**
-     * Sets the docblock this tag belongs to.
-     *
-     * @param Reflection $docblock The new docblock this description belongs to.
-     *     Setting NULL removes any association.
-     *
-     * @return $this
-     */
-    public function setDocBlock(Reflection $docblock = null)
+    public function setDocBlock(?Reflection $docblock = null): static
     {
         $this->docblock = $docblock;
-
         return $this;
     }
 
-    /**
-     * Builds a string representation of this object.
-     *
-     * @todo determine the exact format as used by PHP Reflection
-     *     and implement it.
-     *
-     * @return void
-     * @codeCoverageIgnore Not yet implemented
-     */
-    public static function export()
+    public static function export(): never
     {
         throw new \Exception('Not yet implemented');
     }
 
-    /**
-     * Returns the long description as a string.
-     *
-     * @return string
-     */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->getContents();
     }

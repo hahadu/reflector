@@ -1,76 +1,33 @@
 <?php
-/**
- * phpDocumentor
- *
- * PHP Version 5.3
- *
- * @author    Vasil Rangelov <boen.robot@gmail.com>
- * @copyright 2010-2011 Mike van Riel / Naenius (http://www.naenius.com)
- * @license   http://www.opensource.org/licenses/mit-license.php MIT
- * @link      http://phpdoc.org
- */
 
 namespace Hahadu\Reflector\Reflection;
 
-/**
- * The location a Reflection occurs within a file.
- *
- * @author  Vasil Rangelov <boen.robot@gmail.com>
- * @license http://www.opensource.org/licenses/mit-license.php MIT
- * @link    http://phpdoc.org
- */
 class Location
 {
-    /** @var int Line where the Reflection text starts. */
-    protected $lineNumber = 0;
-
-    /** @var int Column where the Reflection text starts. */
-    protected $columnNumber = 0;
-
     public function __construct(
-        $lineNumber = 0,
-        $columnNumber = 0
-    ) {
-        $this->setLineNumber($lineNumber)->setColumnNumber($columnNumber);
-    }
+        protected int $lineNumber = 0,
+        protected int $columnNumber = 0,
+    ) {}
 
-    /**
-     * @return int Line where the Reflection text starts.
-     */
-    public function getLineNumber()
+    public function getLineNumber(): int
     {
         return $this->lineNumber;
     }
 
-    /**
-     *
-     * @param type $lineNumber
-     * @return $this
-     */
-    public function setLineNumber($lineNumber)
+    public function setLineNumber(int $lineNumber): static
     {
-        $this->lineNumber = (int)$lineNumber;
-
+        $this->lineNumber = $lineNumber;
         return $this;
     }
 
-    /**
-     * @return int Column where the Reflection text starts.
-     */
-    public function getColumnNumber()
+    public function getColumnNumber(): int
     {
         return $this->columnNumber;
     }
 
-    /**
-     *
-     * @param int $columnNumber
-     * @return $this
-     */
-    public function setColumnNumber($columnNumber)
+    public function setColumnNumber(int $columnNumber): static
     {
-        $this->columnNumber = (int)$columnNumber;
-
+        $this->columnNumber = $columnNumber;
         return $this;
     }
 }
